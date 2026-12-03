@@ -226,4 +226,56 @@ write.csv(df, file = "PhyloData_Upper.csv")
 NaturalData <- read.csv("PhyloData_Upper.csv")
 
 UpperGPA_Result$Csize <- NaturalData$Centroid
+NaturalData$PhyloID <- as.factor(NaturalData$Species)
+
+SharkMeanShapes <- vector("list", length(levels(NaturalData$PhyloID)))
+
+
+#Loop check over
+for (i in 1:length(levels(NaturalData$PhyloID))) {
+  SharkNames <- levels(NaturalData$PhyloID)[i]
+  NamesRows <- which(NaturalData$PhyloID == SharkNames)
+  
+  CatTPS <- UpperGPA_Result$coords[, , paste0(as.character(NaturalData[NamesRows, "TPS_ID"]))]
+  
+  #If you have a single entry need to convert to array (R thinks it is a matrix)
+  if (class(CatTPS)[1] != "array") {
+    CatTPS <- array(CatTPS, dim = c(102, 3, 1))
+  }
+  
+  Shark.gpa <- gpagen(CatTPS)
+  SharkMeanShapes[[i]] <- mshape(Shark.gpa$coords)
+  
+}
+
+
+#Convert from list to array
+SharkMeanShapes <- array(unlist(SharkMeanShapes), dim = c(102, 3, length(levels(
+  NaturalData$PhyloID
+))))
+
+#Add species names
+SharkDimName <- vector(mode = "list", 3)
+SharkDimName[[3]] <- levels(NaturalData$PhyloID)
+dimnames(SharkMeanShapes) <- SharkDimName
+
+SharkMeanShapesY <- gpagen(SharkMeanShapes)
+
+morphmean <- aggregate(
+  cbind(Centroid) ~ PhyloID,
+  data = NaturalData,
+  FUN = "mean",
+  na.rm = TRUE,
+  na.action = NULL
+)
+SharkMeanShapesY$Csize <- morphmean$Csize
+
+NaturalData$PhyloID <- as.factor(NaturalData$PhyloID)
+NaturalData$Order <- as.factor(NaturalData$Order)
+averageSharks <- aggregate(
+  NaturalData,
+  by = list(NaturalData$PhyloID, NaturalData$Order),
+  FUN = mean
+)
+#write.csv(averageSharks, "mymeandata.csv")
 ```
