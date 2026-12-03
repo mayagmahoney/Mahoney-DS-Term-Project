@@ -1,0 +1,229 @@
+---
+title: "Mahoney_TermProject"
+author: "Maya Mahoney"
+date: "2026-12-03"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Libraries
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(geomorph)
+library(stringr)
+library(Morpho)
+library(factoextra)
+library(geiger)
+library(ape)
+```
+
+## Set up
+
+```{r}
+setwd("C:/Users/mayag/OneDrive - DePaul University/Thesis_Stuff/Dta/ALL/Upper")
+
+# Reading in data
+jaw_files <- list.files()
+jaw_data <- readmulti.nts(jaw_files)
+
+# Double checking correct file types were read in
+class(jaw_data)
+
+```
+
+## Pre-processing
+
+All of this section was done as part of my master's thesis and uses the data read in above. I will also include this in my GitHub file, but all of my analyses done for this project were on the principal components calculated from this data.
+
+```{r}
+# Procrustes Analysis: removes variation attributed to orientation, positioning, or scaling in files. To ensure that all examined variation is due to JAW CURVATURE alone. 
+UpperGPA <- gpagen(jaw_data)
+
+# Principal component analysis (PCA): dimensionality reduction method to examine which aspects of curvature generate the most variation between species. 
+PCA_Upper <- gm.prcomp(UpperGPA$coords)
+
+# Plots the results to check all were plotted
+plot(PCA_Upper, label = "T")
+
+
+species_order_map <- c(
+  # Carcharhiniformes
+  "Apristurus_garricki" = "Carcharhiniformes",
+  "Apristurus_laurussonii" = "Carcharhiniformes",
+  "Apristurus_melanoasper" = "Carcharhiniformes",
+  "Apristurus_pinguis" = "Carcharhiniformes",
+  "Asymbolus_pallidus" = "Carcharhiniformes",
+  "Atelomycterus_fasciatus" = "Carcharhiniformes",
+  "Atelomycterus_macleayi" = "Carcharhiniformes",
+  "Atelomycterus_marmoratus" = "Carcharhiniformes",
+  "Aulohalaelurus_labiosus" = "Carcharhiniformes",
+  "Bythaelurus_clevai" = "Carcharhiniformes",
+  "Bythaelurus_giddingsi" = "Carcharhiniformes",
+  "Bythaelurus_hispidus" = "Carcharhiniformes",
+  "Bythaelurus_incanus" = "Carcharhiniformes",
+  "Carcharhinus_amboinensis" = "Carcharhiniformes",
+  "Carcharhinus_dussumieri" = "Carcharhiniformes",
+  "Carcharhinus_falciformis" = "Carcharhiniformes",
+  "Carcharhinus_hemiodon" = "Carcharhiniformes",
+  "Carcharhinus_leucas" = "Carcharhiniformes",
+  "Carcharhinus_macloti" = "Carcharhiniformes",
+  "Carcharhinus_melanopterus" = "Carcharhiniformes",
+  "Carcharhinus_isodon" = "Carcharhiniformes",
+  "Chaenogaleus_macrostoma" = "Carcharhiniformes",
+  "Dichichthys_bigus" = "Carcharhiniformes",
+  "Dichichthys_melanobranchus" = "Carcharhiniformes",
+  "Eusphyra_blochii" = "Carcharhiniformes",
+  "Galeorhinus_galeus" = "Carcharhiniformes",
+  "Galeus_eastmani" = "Carcharhiniformes",
+  "Galeus_gracilis" = "Carcharhiniformes",
+  "Galeus_melastomus" = "Carcharhiniformes",
+  "Galeus_spingeri" = "Carcharhiniformes",
+  "Gollum_attenuatus" = "Carcharhiniformes",
+  "Halaelurus_boesemani" = "Carcharhiniformes",
+  "Halaelurus_buergeri" = "Carcharhiniformes",
+  "Hemigaleus_microstoma" = "Carcharhiniformes",
+  "Iago_omanensis" = "Carcharhiniformes",
+  "Isogomphodon_oxyrhynchus" = "Carcharhiniformes",
+  "Mustelus_mosis" = "Carcharhiniformes",
+  "Mustelus_mustelus" = "Carcharhiniformes",
+  "Mustelus_higmani" = "Carcharhiniformes",
+  "Mustelus_asterias" = "Carcharhiniformes",
+  "Paragaleus_pectoralis" = "Carcharhiniformes",
+  "Parmaturus_xainurus" = "Carcharhiniformes",
+  "Poroderma_pantherinum" = "Carcharhiniformes",
+  "Prionace_glauca" = "Carcharhiniformes",
+  "Proscyllium_habereri" = "Carcharhiniformes",
+  "Prosycllium_magnificum" = "Carcharhiniformes",
+  "Rhizoprionodon_terraenovae" = "Carcharhiniformes",
+  "Schroederichthys_bivius" = "Carcharhiniformes",
+  "Schroederichthys_chilensis" = "Carcharhiniformes",
+  "Scolidon_laticaudus" = "Carcharhiniformes",
+  "Scyliorhinus_boa" = "Carcharhiniformes",
+  "Scyliorhinus_canicula" = "Carcharhiniformes",
+  "Scyliorhinus_stellaris" = "Carcharhiniformes",
+  "Scyliorhinus_torazame" = "Carcharhiniformes",
+  "Sphyrna_lewini" = "Carcharhiniformes",
+  "Sphyrna_tudes" = "Carcharhiniformes",
+  "Sphyrna_corona" = "Carcharhiniformes",
+  "Sphyrna_tiburo" = "Carcharhiniformes",
+  "Sphyrna_zygaena" = "Carcharhiniformes",
+  "Triaenodon_obesus" = "Carcharhiniformes",
+  "Ctenacis_fehlmanni" = "Carcharhiniformes",
+  "Triakis_semifasciata" = "Carcharhiniformes",
+  
+  #Echinorhinoformes
+  "Echinorhinus_brucus" = "Echinorhinoformes",
+  
+  #Hexanchiformes
+  "Chlamydoselachus_anguineus" = "Hexanchiformes",
+  "Heptranchias_perlo" = "Hexanchiformes",
+  "Hexanchus_vitulus" = "Hexanchiformes",
+  
+  #Heterodontiformes
+  "Heterodontus_ramalheira" = "Heterodontiformes",
+  "Heterodontus_francisci" = "Heterodontiformes",
+  
+  #Lamniformes
+  "Alopias_pelagicus" = "Lamniformes",
+  "Alopias_superciliosus" = "Lamniformes",
+  "Alopias_vulpinus" = "Lamniformes",
+  "Carcharias_taurus" = "Lamniformes",
+  "Carcharodon_carcharias" = "Lamniformes",
+  "Cetorhinus_maximus" = "Lamniformes",
+  "Isurus_oxyrinchus" = "Lamniformes",
+  "Isurus_paucus" = "Lamniformes",
+  "Lamna_ditropis" = "Lamniformes",
+  "Lamna_nasus" = "Lamniformes",
+  "Mitsukurina_owstoni" = "Lamniformes",
+  "Pseudocarcharias_kamoharai" = "Lamniformes",
+  "Odontaspis_ferox" = "Lamniformes",
+  "Odontaspis_noronhai" = "Lamniformes",
+  
+  #Orectolobiformes
+  "Brachaelurus_waddi" = "Orectolobiformes",
+  "Chiloscyllium_griseum" = "Orectolobiformes",
+  "Chiloscyllium_arabicum" = "Orectolobiformes",
+  "Chiloscyllium_hasseltii" = "Orectolobiformes",
+  "Chiloscyllium_indicum" = "Orectolobiformes",
+  "Chiloscyllium_plagiosum" = "Orectolobiformes",
+  "Chiloscyllium_punctatum" = "Orectolobiformes",
+  "Eucrossorhinus_dasypogon" = "Orectolobiformes",
+  "Ginglymostoma_cirratum" = "Orectolobiformes",
+  "Hemiscyllium_strahani" = "Orectolobiformes",
+  "Hemiscyllium_trispeculare" = "Orectolobiformes",
+  "Nebrius_ferrugineus" = "Orectolobiformes",
+  "Orectolobus_japonicus" = "Orectolobiformes",
+  "Orectolobus_maculatus" = "Orectolobiformes",
+  "Parascyllium_variolatum" = "Orectolobiformes",
+  "Pseudoginglymostoma_brevicaudatum" = "Orectolobiformes",
+  "Stegostoma_fasciatum" = "Orectolobiformes",
+  "Sutorectus_tentaculatus" = "Orectolobiformes",
+  
+  #Pristiophoriformes
+  "Pristiophorus_japonicus" = "Pristiophoriformes",
+  
+  #Squaliformes
+  "Aculeola_nigra" = "Squaliformes",
+  "Centrophorus_granulosus" = "Squaliformes",
+  "Centrophorus_seychellorum" = "Squaliformes",
+  "Centrophorus_squamosus" = "Squaliformes",
+  "Centrophorus_uyato" = "Squaliformes",
+  "Centroscymnus_crepidater" = "Squaliformes",
+  "Dalatias_licha" = "Squaliformes",
+  "Deania_calcea" = "Squaliformes",
+  "Etmopterus_robinsi" = "Squaliformes",
+  "Etmopterus_spinax" = "Squaliformes",
+  "Euprotomicrus_bispinatus" = "Squaliformes",
+  "Oxynotus_centrina" = "Squaliformes",
+  "Scymnodalatias_albicauda" = "Squaliformes",
+  "Somniosus_microcephalus" = "Squaliformes",
+  "Squalus_acanthias" = "Squaliformes",
+  "Squalus_cubensis" = "Squaliformes",
+  "Squalus_megalops" = "Squaliformes",
+  "Squalus_suckleyi" = "Squaliformes",
+  
+  #Squatiniformes
+  "Squatina_africana" = "Squatiniformes",
+  "Squatina_dumeril" = "Squatiniformes",
+  "Squatina_japonica" = "Squatiniformes",
+  "Squatina_oculata" = "Squatiniformes",
+  "Squatina_squatina" = "Squatiniformes")
+
+# Change to character
+orders <- species_order_map[as.character(Genus_species)]
+
+# Define order
+order_levels <- c(
+  "Carcharhiniformes",
+  "Lamniformes",
+  "Squaliformes",
+  "Hexanchiformes",
+  "Orectolobiformes",
+  "Heterodontiformes",
+  "Pristiophoriformes",
+  "Squatiniformes",
+  "Echinorhinoformes"
+)
+
+# Changes order levels to a factor
+order_factor <- factor(orders, levels = order_levels)
+
+df <- data.frame(
+  Species = groups,
+  PC1 = PCA_result$x[, 1],
+  PC2 = PCA_result$x[, 2],
+  Order = order_factor,
+  Centroid = UpperGPA_Result$Csize
+)
+
+write.csv(df, file = "PhyloData_Upper.csv")
+
+NaturalData <- read.csv("PhyloData_Upper.csv")
+
+UpperGPA_Result$Csize <- NaturalData$Centroid
+```
