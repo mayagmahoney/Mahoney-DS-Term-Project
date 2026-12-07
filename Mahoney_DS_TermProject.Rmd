@@ -7,6 +7,7 @@ output: html_document
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
+
 ```
 
 ## Libraries
@@ -20,12 +21,13 @@ library(Morpho)
 library(factoextra)
 library(geiger)
 library(ape)
+library(tidyverse)
 ```
 
 ## Set up
 
 ```{r}
-setwd("C:/Users/mayag/OneDrive - DePaul University/Thesis_Stuff/Dta/ALL/Upper")
+setwd("~/DS4Bio_TermProject/Upper")
 
 # Reading in data
 jaw_files <- list.files()
@@ -50,6 +52,12 @@ PCA_Upper <- gm.prcomp(UpperGPA$coords)
 # Plots the results to check all were plotted
 plot(PCA_Upper, label = "T")
 
+# Extracting sample names from dataset
+sample_names <- rownames(PCA_Upper$x)
+
+# Changes name to format of "Genus_species" and changes to factor
+Genus_species <- str_extract(sample_names, "^[^_]+_[^_]+")
+Genus_species <- as.factor(Genus_species)
 
 species_order_map <- c(
   # Carcharhiniformes
@@ -215,17 +223,17 @@ order_factor <- factor(orders, levels = order_levels)
 
 df <- data.frame(
   Species = groups,
-  PC1 = PCA_result$x[, 1],
-  PC2 = PCA_result$x[, 2],
+  PC1 = PCA_Upper$x[, 1],
+  PC2 = PCA_Upper$x[, 2],
   Order = order_factor,
-  Centroid = UpperGPA_Result$Csize
+  Centroid = UpperGPA$Csize
 )
 
-write.csv(df, file = "PhyloData_Upper.csv")
+#write.csv(df, file = "PhyloData_Upper.csv")
 
 NaturalData <- read.csv("PhyloData_Upper.csv")
 
-UpperGPA_Result$Csize <- NaturalData$Centroid
+UpperGPA$Csize <- NaturalData$Centroid
 NaturalData$PhyloID <- as.factor(NaturalData$Species)
 
 SharkMeanShapes <- vector("list", length(levels(NaturalData$PhyloID)))
@@ -236,7 +244,7 @@ for (i in 1:length(levels(NaturalData$PhyloID))) {
   SharkNames <- levels(NaturalData$PhyloID)[i]
   NamesRows <- which(NaturalData$PhyloID == SharkNames)
   
-  CatTPS <- UpperGPA_Result$coords[, , paste0(as.character(NaturalData[NamesRows, "TPS_ID"]))]
+  CatTPS <- UpperGPA$coords[, , paste0(as.character(NaturalData[NamesRows, "TPS_ID"]))]
   
   #If you have a single entry need to convert to array (R thinks it is a matrix)
   if (class(CatTPS)[1] != "array") {
@@ -277,5 +285,123 @@ averageSharks <- aggregate(
   by = list(NaturalData$PhyloID, NaturalData$Order),
   FUN = mean
 )
-#write.csv(averageSharks, "mymeandata.csv")
+#write.csv(averageSharks, "Mahoney_DataScience_Table1.csv")
+
+
+setwd("C:/Users/mayag/OneDrive/Documents/DS4Bio_TermProject")
+
+table1 <- read_csv("Mahoney_DataScience_Table1.csv")
+table2 <- read_csv("Mahoney_DataScience_Table2.csv")
+
+# because some of the diet data is "NA"
+table2_filtered <- table2 %>%
+  drop_na()
+
+table1_habitat <- cbind(table1, habitat = table2$Habitat)
+table2_diet <- left_join(table2_filtered, table1, by = "Species")
+```
+
+## Tables 
+
+"Mahoney_DataScience_Table1.csv" = Species, TPS_ID (institutional id), PC1, PC2, Order, Centroid
+
+- Generated from above code
+
+"Mahoney_DataScience_Table2.csv" = Species, Family, Order, Habitat, Diet
+
+- Habitat and diet data pulled from <https://www.fishbase.se/search.php>
+
+## **Figure 1:** Scatterplot of Principal Component Analysis (PCA) PC1 and PC2 colored by Diet and Habitat
+
+```{r}
+# PCA colored by Diet
+PCA_diet <- ggplot(table2_diet, aes(x = PC1, y = PC2, color = Diet)) +
+  geom_point(size = 3)  +
+  theme_bw() +
+  labs(title = "PCA ", 
+       x = "Principal Component 1", 
+       y = "Principal Component 2")
+print(PCA_diet)
+
+# PCA colored by Habitat
+PCA_habitat<- ggplot(table1_habitat, aes(x = PC1, y = PC2, color = habitat)) +
+  geom_point(size = 3)  +
+  theme_bw() +
+  labs(title = "PCA ", 
+       x = "Principal Component 1", 
+       y = "Principal Component 2")
+print(PCA_habitat)
+```
+
+## Figure 2: Violin plot of PC1 and PC2 colored by Diet
+
+```{r}
+pc1_diet <- ggplot(table2_diet, aes( x = Diet, y = PC1)) + 
+  geom_violin()
+print(pc1_diet)
+
+pc2_diet <- ggplot(table2_diet, aes( x = Diet, y = PC2)) + 
+  geom_violin()
+print(pc2_diet)
+
+```
+
+## Figure 3: Violin plot of PC1 and PC2 colored by Habitat
+
+```{r}
+pc1_habitat <-ggplot(table1_habitat, aes(x = habitat, y = PC1))+
+  geom_violin()
+print(pc1_habitat)
+
+pc2_habitat <-ggplot(table1_habitat, aes(x = habitat, y = PC2))+
+  geom_violin()
+print(pc2_habitat)
+```
+
+## non-Phylogenetic ANOVA (under construction)
+
+Instead of using the principal component values, this one uses coordinates calculated from the .dta files (folder included in remote repository) post Procrustes Analysis (e.g. removed variation not attributed to jaw curvature)
+
+```{r}
+## Habitat
+gdf_1 <- geomorph.data.frame(coords = UpperGPA$coords,
+                           Csize = UpperGPA$Csize,
+                           habitat = table1_habitat$habitat)
+
+procD <- procD.lm(
+  coords ~ habitat,
+  data = gdf_1 ,
+  iter = 9999,
+  print.progress = FALSE
+)
+
+## Diet
+gdf_2 <- geomorph.data.frame(coords = UpperGPA$coords,
+                             Csize = UpperGPA$Csize,
+                             diet = table2_diet$diet)
+
+procD <- procD.lm(
+  coords ~ diet,
+  data = gdf_2 ,
+  iter = 9999,
+  print.progress = FALSE
+)
+```
+
+## Figure 4: Phylomorphospaces
+
+```{r}
+
+```
+
+## Figure 5: TBD
+
+```{r}
+
+```
+
+## Phylogenetic Generalized Least Squares (PGLS)
+
+```{r}
+
 ```
