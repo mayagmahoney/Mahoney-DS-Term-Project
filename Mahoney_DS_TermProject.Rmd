@@ -44,10 +44,10 @@ class(jaw_data)
 All of this section was done as part of my master's thesis and uses the data read in above. I will also include this in my GitHub file, but all of my analyses done for this project were on the principal components calculated from this data.
 
 ```{r}
-# Procrustes Analysis: removes variation attributed to orientation, positioning, or scaling in files. To ensure that all examined variation is due to JAW CURVATURE alone. 
+# Procrustes Analysis: removes variation attributed to orientation, positioning, or scaling in files. To ensure that all examined variation is due to JAW CURVATURE alone.
 UpperGPA <- gpagen(jaw_data)
 
-# Principal component analysis (PCA): dimensionality reduction method to examine which aspects of curvature generate the most variation between species. 
+# Principal component analysis (PCA): dimensionality reduction method to examine which aspects of curvature generate the most variation between species.
 PCA_Upper <- gm.prcomp(UpperGPA$coords)
 
 # Plots the results to check all were plotted
@@ -201,7 +201,8 @@ species_order_map <- c(
   "Squatina_dumeril" = "Squatiniformes",
   "Squatina_japonica" = "Squatiniformes",
   "Squatina_oculata" = "Squatiniformes",
-  "Squatina_squatina" = "Squatiniformes")
+  "Squatina_squatina" = "Squatiniformes"
+)
 
 # Change to character
 orders <- species_order_map[as.character(Genus_species)]
@@ -364,7 +365,7 @@ Habitat_violin <- pc1_habitat/pc2_habitat
 ggsave("Habitat_violin.png", Habitat_violin, width = 6, height = 6, units = "in")
 ```
 
-## non-Phylogenetic ANOVA 
+## non-Phylogenetic ANOVA
 
 Instead of using the principal component values, this one uses coordinates calculated from the .dta files (folder included in remote repository) post Procrustes Analysis (e.g. removed variation not attributed to jaw curvature)
 
@@ -706,18 +707,71 @@ summary(procD_both)
 ## Figure 4: Phylomorphospaces (under construction)
 
 ```{r}
+# Table 1 with Institutional ID
+NaturalData <- read.csv("~/DS4Bio_TermProject/Previous_data/PhyloData_Upper.csv")
 
-# Reading in mean shapes
-TaxaIDData <- read.csv("mymeandata_upper.csv")
+# Add centroid size into Generalized Procrustes Analysis data
+UpperGPA$Csize <- NaturalData$Centroid
+NaturalData$PhyloID <- as.factor(NaturalData$Species)
+SharkMeanShapes <- vector("list", length(levels(NaturalData$PhyloID)))
+
+
+for (i in 1:length(levels(NaturalData$PhyloID))) {
+  SharkNames <- levels(NaturalData$PhyloID)[i]
+  NamesRows <- which(NaturalData$PhyloID == SharkNames)
+  
+  CatTPS <- UpperGPA$coords[, , paste0(as.character(NaturalData[NamesRows, "TPS_ID"]))]
+  
+  #If you have a single entry need to convert to array (R thinks it is a matrix)
+  if (class(CatTPS)[1] != "array") {
+    CatTPS <- array(CatTPS, dim = c(102, 3, 1))
+  }
+  
+  Shark.gpa <- gpagen(CatTPS)
+  SharkMeanShapes[[i]] <- mshape(Shark.gpa$coords)
+  
+}
+
+#List -- > Array
+SharkMeanShapes <- array(unlist(SharkMeanShapes), dim = c(102, 3, length(levels(
+  NaturalData$PhyloID))))
+
+SharkDimName <- vector(mode = "list", 3)
+SharkDimName[[3]] <- levels(NaturalData$PhyloID)
+dimnames(SharkMeanShapes) <- SharkDimName
+
+# Procrustes on pulled shapes
+SharkMeanShapesY <- gpagen(SharkMeanShapes)
+
+# Calculating means for species with 1+ individuals
+morphmean <- aggregate(
+  cbind(Centroid) ~ PhyloID,
+  data = NaturalData,
+  FUN = "mean",
+  na.rm = TRUE,
+  na.action = NULL)
+
+# Adding centroid size to SharkMeanShapes
+SharkMeanShapesY$Csize <- morphmean$Csize
+
+# Turning variables into factors and building up data
+NaturalData$PhyloID <- as.factor(NaturalData$PhyloID)
+NaturalData$Order <- as.factor(NaturalData$Order)
+averageSharks <- aggregate(
+  NaturalData,
+  by = list(NaturalData$PhyloID, NaturalData$Order),
+  FUN = mean)
+
+UOJ_SharkMeanShapes <- SharkMeanShapesY$coord
 
 # Reading in phylogenetic tree
 Tree <- read.tree("Marion_2024_Evolution_Sharks.tre")
 
 # Pulling species names
-rownames(TaxaIDData) <- TaxaIDData$Species
+rownames(table1) <- table1$Species
 
 # Tree pruning
-Pruning <- treedata(Tree, TaxaIDData)
+Pruning <- treedata(Tree, table1)
 Ftree <- Pruning$phy
 Ftree <- ladderize(Ftree)
 FData <- Pruning$data
@@ -728,7 +782,7 @@ axisPhylo()
 FData <- FData[match(Ftree$tip.label, rownames(FData)), ]
 FData <- as.data.frame(FData)
 RM_Shark <- dimnames(UOJ_SharkMeanShapes)[[3]][dimnames(UOJ_SharkMeanShapes)[[3]] %in%
-                                                 rownames(FData)]
+    rownames(FData)]
 
 UOJ_SharkMeanShapes_Tr <- UOJ_SharkMeanShapes[, , RM_Shark]
 
@@ -742,13 +796,8 @@ gdf <- geomorph.data.frame(
   Csize = as.numeric(FData$Centroid)
 )
 
-SharkGroup <- as.factor(tooth_map_short)
+SharkGroup <- as.factor(species_habitat_factor)
 
-SharkGroup <- teeth_factor
-COLVEC2 <- c(
-  "Grasping" = "#1f78b4",
-  "Crushing" = "#33a02c",
-  "Cutting" = "#e31a1c")
 
 PCA_result_Species <- gm.prcomp(A = UOJ_SharkMeanShapes_Tr, phy = Ftree)
 summary(PCA_result_Species)
@@ -756,17 +805,19 @@ summary(PCA_result_Species)
 phylomorphospace <- plot(
   PCA_result_Species,
   phylo = T,
-  col = COLVEC2[unclass(SharkGroup)],
+  col = SharkGroup,
   pch = 19,
   phylo.par = list(
     tip.labels = F,
     node.labels = F,
     node.cex = 0.5))
 
+group_cols <- c("coral", "limegreen", "turquoise", "purple")[1:nlevels(SharkGroup)]
+
 legend(
   "topright",
   legend = levels(SharkGroup),
-  col = COLVEC2[1:nlevels(SharkGroup)],
+  col = ,
   pch = 19,
   title = "Tooth Function",
   cex = 0.8,
@@ -777,17 +828,17 @@ legend(
 
 ```{r}
 # Grabbing species from Ftree
-tooth_type <- tooth_map[Ftree$tip.label]
+habitat_type <- species_habitat_factor[Ftree$tip.label]
 # Re-assigning tooth type
-tooth_type <- factor(tooth_type, levels = c("Grasping", "Cutting", "Crushing"))
-names(tooth_type) <- Ftree$tip.label
-gdf$tooth_type <- tooth_type
+habitat_type <- factor(habitat_type, levels = c("Grasping", "Cutting", "Crushing"))
+names(habitat_type) <- Ftree$tip.label
+gdf_1$habitat <- habitat_type
 
 # Running PGLS
-TeethPGLS <- procD.pgls(coords ~ tooth_type,
+PGLS <- procD.pgls(coords ~ habitat_type,
                         phy = Ftree,
                         data = gdf,
                         iter = 9999)
 
-summary(TeethPGLS)
+summary(PGLS)
 ```
