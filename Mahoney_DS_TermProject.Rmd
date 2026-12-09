@@ -22,6 +22,7 @@ library(factoextra)
 library(geiger)
 library(ape)
 library(tidyverse)
+library(patchwork)
 ```
 
 ## Set up
@@ -222,13 +223,13 @@ order_levels <- c(
 order_factor <- factor(orders, levels = order_levels)
 
 df <- data.frame(
-  Species = groups,
+  Species = Genus_species,
   PC1 = PCA_Upper$x[, 1],
   PC2 = PCA_Upper$x[, 2],
   Order = order_factor,
   Centroid = UpperGPA$Csize
 )
-
+setwd("C:/Users/mayag/OneDrive/Documents/DS4Bio_TermProject/Previous_data")
 #write.csv(df, file = "PhyloData_Upper.csv")
 
 NaturalData <- read.csv("PhyloData_Upper.csv")
@@ -297,11 +298,11 @@ table2 <- read_csv("Mahoney_DataScience_Table2.csv")
 table2_filtered <- table2 %>%
   drop_na()
 
-table1_habitat <- cbind(table1, habitat = table2$Habitat)
+table1_habitat <- cbind(table1, Habitat = table2$Habitat)
 table2_diet <- left_join(table2_filtered, table1, by = "Species")
 ```
 
-## Tables 
+## Tables
 
 "Mahoney_DataScience_Table1.csv" = Species, TPS_ID (institutional id), PC1, PC2, Order, Centroid
 
@@ -318,90 +319,475 @@ table2_diet <- left_join(table2_filtered, table1, by = "Species")
 PCA_diet <- ggplot(table2_diet, aes(x = PC1, y = PC2, color = Diet)) +
   geom_point(size = 3)  +
   theme_bw() +
-  labs(title = "PCA ", 
+  labs(title = "PCA, colored by Diet", 
        x = "Principal Component 1", 
        y = "Principal Component 2")
 print(PCA_diet)
 
 # PCA colored by Habitat
-PCA_habitat<- ggplot(table1_habitat, aes(x = PC1, y = PC2, color = habitat)) +
+PCA_habitat<- ggplot(table1_habitat, aes(x = PC1, y = PC2, color = Habitat)) +
   geom_point(size = 3)  +
   theme_bw() +
-  labs(title = "PCA ", 
+  labs(title = "PCA, colored by Habitat", 
        x = "Principal Component 1", 
        y = "Principal Component 2")
 print(PCA_habitat)
+
+PCA_plots <- (PCA_diet / PCA_habitat) 
+ggsave("Diet_Habitat_PCA.png", PCA_plots, width = 6, height = 6, units = "in")
 ```
 
 ## Figure 2: Violin plot of PC1 and PC2 colored by Diet
 
 ```{r}
-pc1_diet <- ggplot(table2_diet, aes( x = Diet, y = PC1)) + 
-  geom_violin()
+pc1_diet <- ggplot(table2_diet, aes( x = Diet, y = PC1, color = Diet, fill = Diet)) + geom_violin() + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 print(pc1_diet)
 
-pc2_diet <- ggplot(table2_diet, aes( x = Diet, y = PC2)) + 
-  geom_violin()
+pc2_diet <- ggplot(table2_diet, aes( x = Diet, y = PC2, color = Diet, fill = Diet)) + geom_violin() + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 print(pc2_diet)
 
+Diet_violin <- pc1_diet/pc2_diet
+ggsave("Diet_violin.png", Diet_violin, width = 6, height = 6, units = "in")
 ```
 
 ## Figure 3: Violin plot of PC1 and PC2 colored by Habitat
 
 ```{r}
-pc1_habitat <-ggplot(table1_habitat, aes(x = habitat, y = PC1))+
-  geom_violin()
+pc1_habitat <-ggplot(table1_habitat, aes(x = Habitat, y = PC1, color = Habitat, fill = Habitat))+  geom_violin() +  theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
+
 print(pc1_habitat)
 
-pc2_habitat <-ggplot(table1_habitat, aes(x = habitat, y = PC2))+
-  geom_violin()
+pc2_habitat <-ggplot(table1_habitat, aes(x = Habitat, y = PC2, color = Habitat, fill = Habitat))+ geom_violin() + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 print(pc2_habitat)
+
+Habitat_violin <- pc1_habitat/pc2_habitat
+ggsave("Habitat_violin.png", Habitat_violin, width = 6, height = 6, units = "in")
 ```
 
-## non-Phylogenetic ANOVA (under construction)
+## non-Phylogenetic ANOVA 
 
 Instead of using the principal component values, this one uses coordinates calculated from the .dta files (folder included in remote repository) post Procrustes Analysis (e.g. removed variation not attributed to jaw curvature)
 
 ```{r}
 ## Habitat
-gdf_1 <- geomorph.data.frame(coords = UpperGPA$coords,
-                           Csize = UpperGPA$Csize,
-                           habitat = table1_habitat$habitat)
+species_habitat_map <- c(
+  # Carcharhiniformes
+  "Apristurus_garricki" = "Demersal",
+  "Apristurus_laurussonii" = "Demersal",
+  "Apristurus_melanoasper" = "Pelagic",
+  "Apristurus_pinguis" = "Pelagic",
+  "Asymbolus_pallidus" = "Pelagic",
+  "Atelomycterus_fasciatus" = "Demersal",
+  "Atelomycterus_macleayi" = "Reef",
+  "Atelomycterus_marmoratus" = "Reef",
+  "Aulohalaelurus_labiosus" = "Demersal",
+  "Bythaelurus_clevai" = "Demersal",
+  "Bythaelurus_giddingsi" = "Pelagic",
+  "Bythaelurus_hispidus" = "Demersal",
+  "Bythaelurus_incanus" = "Demersal",
+  "Carcharhinus_amboinensis" = "Reef",
+  "Carcharhinus_dussumieri" = "Reef",
+  "Carcharhinus_falciformis" = "Reef",
+  "Carcharhinus_hemiodon" = "Demersal",
+  "Carcharhinus_leucas" = "Reef",
+  "Carcharhinus_macloti" = "Demersal",
+  "Carcharhinus_melanopterus" = "Reef",
+  "Carcharhinus_isodon" = "Demersal",
+  "Chaenogaleus_macrostoma" = "Demersal",
+  "Dichichthys_bigus" = "Demersal",
+  "Dichichthys_melanobranchus" = "Demersal",
+  "Eusphyra_blochii" = "Benthopelagic",
+  "Galeorhinus_galeus" = "Benthopelagic",
+  "Galeus_eastmani" = "Demersal",
+  "Galeus_gracilis" = "Demersal",
+  "Galeus_melastomus" = "Demersal",
+  "Galeus_spingeri" = "Pelagic",
+  "Gollum_attenuatus" = "Demersal",
+  "Halaelurus_boesemani" = "Demersal",
+  "Halaelurus_buergeri" = "Demersal",
+  "Hemigaleus_microstoma" = "Demersal",
+  "Iago_omanensis" = "Demersal",
+  "Isogomphodon_oxyrhynchus" = "Demersal",
+  "Mustelus_mosis" = "Demersal",
+  "Mustelus_mustelus" = "Demersal",
+  "Mustelus_higmani" = "Demersal",
+  "Mustelus_asterias" = "Demersal",
+  "Paragaleus_pectoralis" = "Demersal",
+  "Parmaturus_xainurus" = "Demersal",
+  "Poroderma_pantherinum" = "Reef",
+  "Prionace_glauca" = "Pelagic",
+  "Proscyllium_habereri" = "Demersal",
+  "Prosycllium_magnificum" = "Pelagic",
+  "Rhizoprionodon_terraenovae" = "Demersal",
+  "Schroederichthys_bivius" = "Demersal",
+  "Schroederichthys_chilensis" = "Demersal",
+  "Scolidon_laticaudus" = "Demersal",
+  "Scyliorhinus_boa" = "Demersal",
+  "Scyliorhinus_canicula" = "Demersal",
+  "Scyliorhinus_stellaris" = "Reef",
+  "Scyliorhinus_torazame" = "Demersal",
+  "Sphyrna_lewini" = "Pelagic",
+  "Sphyrna_tudes" = "Benthopelagic",
+  "Sphyrna_corona" = "Demersal",
+  "Sphyrna_tiburo" = "Reef",
+  "Sphyrna_zygaena" = "Pelagic",
+  "Triaenodon_obesus" = "Reef",
+  "Ctenacis_fehlmanni" = "Demersal",
+  "Triakis_semifasciata" = "Demersal",
+  
+  #Echinorhinoformes
+  "Echinorhinus_brucus" = "Demersal",
+  
+  #Hexanchiformes
+  "Chlamydoselachus_anguineus" = "Demersal",
+  "Heptranchias_perlo" = "Demersal",
+  "Hexanchus_vitulus" = "Demersal",
+  
+  #Heterodontiformes
+  "Heterodontus_ramalheira" = "Demersal",
+  "Heterodontus_francisci" = "Demersal",
+  
+  #Lamniformes
+  "Alopias_pelagicus" = "Pelagic",
+  "Alopias_superciliosus" = "Pelagic",
+  "Alopias_vulpinus" = "Pelagic",
+  "Carcharias_taurus" = "Reef",
+  "Carcharodon_carcharias" = "Pelagic",
+  "Cetorhinus_maximus" = "Pelagic",
+  "Isurus_oxyrinchus" = "Pelagic",
+  "Isurus_paucus" = "Pelagic",
+  "Lamna_ditropis" = "Pelagic",
+  "Lamna_nasus" = "Pelagic",
+  "Mitsukurina_owstoni" = "Demersal",
+  "Pseudocarcharias_kamoharai" = "Pelagic",
+  "Odontaspis_ferox" = "Benthopelagic",
+  "Odontaspis_noronhai" = "Pelagic",
+  
+  #Orectolobiformes
+  "Brachaelurus_waddi" = "Reef",
+  "Chiloscyllium_griseum" = "Reef",
+  "Chiloscyllium_arabicum" = "Demersal",
+  "Chiloscyllium_hasseltii" = "Reef",
+  "Chiloscyllium_indicum" = "Demersal",
+  "Chiloscyllium_plagiosum" = "Reef",
+  "Chiloscyllium_punctatum" = "Reef",
+  "Eucrossorhinus_dasypogon" = "Reef",
+  "Ginglymostoma_cirratum" = "Reef",
+  "Hemiscyllium_strahani" = "Reef",
+  "Hemiscyllium_trispeculare" = "Reef",
+  "Nebrius_ferrugineus" = "Reef",
+  "Orectolobus_japonicus" = "Demersal",
+  "Orectolobus_maculatus" = "Reef",
+  "Parascyllium_variolatum" = "Demersal",
+  "Pseudoginglymostoma_brevicaudatum" = "Reef",
+  "Stegostoma_fasciatum" = "Reef",
+  "Sutorectus_tentaculatus" = "Reef",
+  
+  #Pristiophoriformes
+  "Pristiophorus_japonicus" = "Demersal",
+  
+  #Squaliformes
+  "Aculeola_nigra" = "Demersal",
+  "Centrophorus_granulosus" = "Demersal",
+  "Centrophorus_seychellorum" = "Demersal",
+  "Centrophorus_squamosus" = "Demersal",
+  "Centrophorus_uyato" = "Demersal",
+  "Centroscymnus_crepidater" = "Demersal",
+  "Dalatias_licha" = "Demersal",
+  "Deania_calcea" = "Demersal",
+  "Etmopterus_robinsi" = "Demersal",
+  "Etmopterus_spinax" = "Demersal",
+  "Euprotomicrus_bispinatus" = "Pelagic",
+  "Oxynotus_centrina" = "Demersal",
+  "Scymnodalatias_albicauda" = "Pelagic",
+  "Somniosus_microcephalus" = "Pelagic",
+  "Squalus_acanthias" = "Demersal",
+  "Squalus_cubensis" = "Demersal",
+  "Squalus_megalops" = "Demersal",
+  "Squalus_suckleyi" = "Benthopelagic",
+  
+  #Squatiniformes
+  "Squatina_africana" = "Demersal",
+  "Squatina_dumeril" = "Demersal",
+  "Squatina_japonica" = "Demersal",
+  "Squatina_oculata" = "Demersal",
+  "Squatina_squatina" = "Demersal")
 
-procD <- procD.lm(
+species_habitat <- species_habitat_map[as.character(Genus_species)]
+
+species_habitat_factor <- factor(species_habitat)
+
+gdf_1 <- geomorph.data.frame(coords = UpperGPA$coords,
+                             habitat = species_habitat_factor)
+
+procD_habitat <- procD.lm(
   coords ~ habitat,
   data = gdf_1 ,
   iter = 9999,
   print.progress = FALSE
 )
 
-## Diet
-gdf_2 <- geomorph.data.frame(coords = UpperGPA$coords,
-                             Csize = UpperGPA$Csize,
-                             diet = table2_diet$diet)
+summary(procD_habitat)
 
-procD <- procD.lm(
-  coords ~ diet,
-  data = gdf_2 ,
+
+## Diet
+
+species_diet_map <- c(
+  # Carcharhiniformes
+  "Apristurus_garricki" = "NA",
+  "Apristurus_laurussonii" = "NA",
+  "Apristurus_melanoasper" = "NA",
+  "Apristurus_pinguis" = "NA",
+  "Asymbolus_pallidus" = "NA",
+  "Atelomycterus_fasciatus" = "NA",
+  "Atelomycterus_macleayi" = "NA",
+  "Atelomycterus_marmoratus" = "NA",
+  "Aulohalaelurus_labiosus" = "NA",
+  "Bythaelurus_clevai" = "NA",
+  "Bythaelurus_giddingsi" = "NA",
+  "Bythaelurus_hispidus" = "FishInvert",
+  "Bythaelurus_incanus" = "NA",
+  "Carcharhinus_amboinensis" = "LargeVertFishInvert",
+  "Carcharhinus_dussumieri" = "FishInvert",
+  "Carcharhinus_falciformis" = "FishInvert",
+  "Carcharhinus_hemiodon" = "NA",
+  "Carcharhinus_leucas" = "LargeVertFishInvert",
+  "Carcharhinus_macloti" = "FishInvert",
+  "Carcharhinus_melanopterus" = "Fish",
+  "Carcharhinus_isodon" = "FishInvert",
+  "Chaenogaleus_macrostoma" = "NA",
+  "Dichichthys_bigus" = "NA",
+  "Dichichthys_melanobranchus" = "NA",
+  "Eusphyra_blochii" = "FishInvert",
+  "Galeorhinus_galeus" = "FishInvert",
+  "Galeus_eastmani" = "NA",
+  "Galeus_gracilis" = "NA",
+  "Galeus_melastomus" = "Invert",
+  "Galeus_spingeri" = "NA",
+  "Gollum_attenuatus" = "FishInvert",
+  "Halaelurus_boesemani" = "NA",
+  "Halaelurus_buergeri" = "NA",
+  "Hemigaleus_microstoma" = "Invert",
+  "Iago_omanensis" = "FishInvert",
+  "Isogomphodon_oxyrhynchus" = "Fish",
+  "Mustelus_mosis" = "Invert",
+  "Mustelus_mustelus" = "FishInvert",
+  "Mustelus_higmani" = "FishInvert",
+  "Mustelus_asterias" = "Invert",
+  "Paragaleus_pectoralis" = "FishInvert",
+  "Parmaturus_xainurus" = "FishInvert",
+  "Poroderma_pantherinum" = "FishInvert",
+  "Prionace_glauca" = "LargeVertFishInvert",
+  "Proscyllium_habereri" = "NA",
+  "Prosycllium_magnificum" = "NA",
+  "Rhizoprionodon_terraenovae" = "FishInvert",
+  "Schroederichthys_bivius" = "NA",
+  "Schroederichthys_chilensis" = "NA",
+  "Scolidon_laticaudus" = "FishInvert",
+  "Scyliorhinus_boa" = "NA",
+  "Scyliorhinus_canicula" = "VertFishInvert",
+  "Scyliorhinus_stellaris" = "FishInvert",
+  "Scyliorhinus_torazame" = "NA",
+  "Sphyrna_lewini" = "LargeVertFishInvert",
+  "Sphyrna_tudes" = "Fish",
+  "Sphyrna_corona" = "NA",
+  "Sphyrna_tiburo" = "Invert",
+  "Sphyrna_zygaena" = "LargeVertFishInvert",
+  "Triaenodon_obesus" = "FishInvert",
+  "Ctenacis_fehlmanni" = "Invert",
+  "Triakis_semifasciata" = "FishInvert",
+  
+  #Echinorhinoformes
+  "Echinorhinus_brucus" = "VertFishInvert",
+  
+  #Hexanchiformes
+  "Chlamydoselachus_anguineus" = "VertFishInvert",
+  "Heptranchias_perlo" = "VertFishInvert",
+  "Hexanchus_vitulus" = "FishInvert",
+  
+  #Heterodontiformes
+  "Heterodontus_ramalheira" = "Invert",
+  "Heterodontus_francisci" = "Invert",
+  
+  #Lamniformes
+  "Alopias_pelagicus" = "FishInvert",
+  "Alopias_superciliosus" = "Invert",
+  "Alopias_vulpinus" = "FishInvert",
+  "Carcharias_taurus" = "FishInvert",
+  "Carcharodon_carcharias" = "LargeVertFishInvert",
+  "Cetorhinus_maximus" = "Invert",
+  "Isurus_oxyrinchus" = "VertFishInvert",
+  "Isurus_paucus" = "FishInvert",
+  "Lamna_ditropis" = "NA",
+  "Lamna_nasus" = "VertFishInvert",
+  "Mitsukurina_owstoni" = "FishInvert",
+  "Pseudocarcharias_kamoharai" = "FishInvert",
+  "Odontaspis_ferox" = "FishInvert",
+  "Odontaspis_noronhai" = "NA",
+  
+  #Orectolobiformes
+  "Brachaelurus_waddi" = "Invert",
+  "Chiloscyllium_griseum" = "NA",
+  "Chiloscyllium_arabicum" = "Invert",
+  "Chiloscyllium_hasseltii" = "Invert",
+  "Chiloscyllium_indicum" = "FishInvert",
+  "Chiloscyllium_plagiosum" = "FishInvert",
+  "Chiloscyllium_punctatum" = "FishInvert",
+  "Eucrossorhinus_dasypogon" = "NA",
+  "Ginglymostoma_cirratum" = "FishInvert",
+  "Hemiscyllium_strahani" = "NA",
+  "Hemiscyllium_trispeculare" = "NA",
+  "Nebrius_ferrugineus" = "FishInvert",
+  "Orectolobus_japonicus" = "FishInvert",
+  "Orectolobus_maculatus" = "Invert",
+  "Parascyllium_variolatum" = "NA",
+  "Pseudoginglymostoma_brevicaudatum" = "NA",
+  "Stegostoma_fasciatum" = "Invert",
+  "Sutorectus_tentaculatus" = "NA",
+  
+  #Pristiophoriformes
+  "Pristiophorus_japonicus" = "NA",
+  
+  #Squaliformes
+  "Aculeola_nigra" = "FishInvert",
+  "Centrophorus_granulosus" = "FishInvert",
+  "Centrophorus_seychellorum" = "NA",
+  "Centrophorus_squamosus" = "FishInvert",
+  "Centrophorus_uyato" = "FishInvert",
+  "Centroscymnus_crepidater" = "NA",
+  "Dalatias_licha" = "VertFishInvert",
+  "Deania_calcea" = "NA",
+  "Etmopterus_robinsi" = "NA",
+  "Etmopterus_spinax" = "FishInvert",
+  "Euprotomicrus_bispinatus" = "FishInvert",
+  "Oxynotus_centrina" = "FishInvert",
+  "Scymnodalatias_albicauda" = "NA",
+  "Somniosus_microcephalus" = "LargeVertFishInvert",
+  "Squalus_acanthias" = "FishInvert",
+  "Squalus_cubensis" = "FishInvert",
+  "Squalus_megalops" = "VertFishInvert",
+  "Squalus_suckleyi" = "FishInvert",
+  
+  #Squatiniformes
+  "Squatina_africana" = "NA",
+  "Squatina_dumeril" = "FishInvert",
+  "Squatina_japonica" = "NA",
+  "Squatina_oculata" = "NA",
+  "Squatina_squatina" = "FishInvert")
+
+species_diet <- species_diet_map[as.character(Genus_species)]
+species_diet <- trimws(as.character(species_diet))
+species_diet[species_diet %in% c("", "NA", "N/A", "na", "unknown", "?")] <- NA
+
+species_diet_factor <- factor(species_diet)
+
+gdf_2 <- geomorph.data.frame(coords = UpperGPA$coords,
+                             habitat = species_habitat_factor,
+                             diet = species_diet_factor)
+
+keep <- !is.na(species_diet_factor)
+
+gdf_2_clean <- geomorph.data.frame(
+  coords  = UpperGPA$coords[, , keep, drop = FALSE],
+  habitat = droplevels(species_habitat_factor[keep]),
+  diet    = droplevels(species_diet_factor[keep])
+)
+
+procD_both <- procD.lm(
+  coords ~ diet + habitat + diet:habitat,
+  data = gdf_2_clean ,
   iter = 9999,
   print.progress = FALSE
 )
+
+summary(procD_both)
 ```
 
-## Figure 4: Phylomorphospaces
+## Figure 4: Phylomorphospaces (under construction)
 
 ```{r}
 
-```
+# Reading in mean shapes
+TaxaIDData <- read.csv("mymeandata_upper.csv")
 
-## Figure 5: TBD
+# Reading in phylogenetic tree
+Tree <- read.tree("Marion_2024_Evolution_Sharks.tre")
 
-```{r}
+# Pulling species names
+rownames(TaxaIDData) <- TaxaIDData$Species
 
+# Tree pruning
+Pruning <- treedata(Tree, TaxaIDData)
+Ftree <- Pruning$phy
+Ftree <- ladderize(Ftree)
+FData <- Pruning$data
+
+plot(Ftree, cex = 0.2) 
+axisPhylo()
+
+FData <- FData[match(Ftree$tip.label, rownames(FData)), ]
+FData <- as.data.frame(FData)
+RM_Shark <- dimnames(UOJ_SharkMeanShapes)[[3]][dimnames(UOJ_SharkMeanShapes)[[3]] %in%
+                                                 rownames(FData)]
+
+UOJ_SharkMeanShapes_Tr <- UOJ_SharkMeanShapes[, , RM_Shark]
+
+
+UOJ_SharkMeanShapes_Tr <- UOJ_SharkMeanShapes_Tr[, , (match(Ftree$tip.label, dimnames(UOJ_SharkMeanShapes_Tr)[[3]]))]
+
+# Data frame for phylomorphospace contstruction
+gdf <- geomorph.data.frame(
+  coords = UOJ_SharkMeanShapes_Tr,
+  species = dimnames(UOJ_SharkMeanShapes_Tr)[[3]],
+  Csize = as.numeric(FData$Centroid)
+)
+
+SharkGroup <- as.factor(tooth_map_short)
+
+SharkGroup <- teeth_factor
+COLVEC2 <- c(
+  "Grasping" = "#1f78b4",
+  "Crushing" = "#33a02c",
+  "Cutting" = "#e31a1c")
+
+PCA_result_Species <- gm.prcomp(A = UOJ_SharkMeanShapes_Tr, phy = Ftree)
+summary(PCA_result_Species)
+
+phylomorphospace <- plot(
+  PCA_result_Species,
+  phylo = T,
+  col = COLVEC2[unclass(SharkGroup)],
+  pch = 19,
+  phylo.par = list(
+    tip.labels = F,
+    node.labels = F,
+    node.cex = 0.5))
+
+legend(
+  "topright",
+  legend = levels(SharkGroup),
+  col = COLVEC2[1:nlevels(SharkGroup)],
+  pch = 19,
+  title = "Tooth Function",
+  cex = 0.8,
+  bty = "n")
 ```
 
 ## Phylogenetic Generalized Least Squares (PGLS)
 
 ```{r}
+# Grabbing species from Ftree
+tooth_type <- tooth_map[Ftree$tip.label]
+# Re-assigning tooth type
+tooth_type <- factor(tooth_type, levels = c("Grasping", "Cutting", "Crushing"))
+names(tooth_type) <- Ftree$tip.label
+gdf$tooth_type <- tooth_type
 
+# Running PGLS
+TeethPGLS <- procD.pgls(coords ~ tooth_type,
+                        phy = Ftree,
+                        data = gdf,
+                        iter = 9999)
+
+summary(TeethPGLS)
 ```
