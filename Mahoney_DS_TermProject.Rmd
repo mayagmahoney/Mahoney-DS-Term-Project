@@ -704,7 +704,7 @@ procD_both <- procD.lm(
 summary(procD_both)
 ```
 
-## Figure 4: Phylomorphospaces (under construction)
+## Figure 4: Phylomorphospaces
 
 ```{r}
 # Table 1 with Institutional ID
@@ -801,27 +801,28 @@ SharkGroup <- as.factor(species_habitat_factor)
 
 PCA_result_Species <- gm.prcomp(A = UOJ_SharkMeanShapes_Tr, phy = Ftree)
 summary(PCA_result_Species)
+group_cols <- c("coral", "limegreen", "turquoise", "purple")[1:nlevels(SharkGroup)]
 
 phylomorphospace <- plot(
   PCA_result_Species,
   phylo = T,
-  col = SharkGroup,
+  col = group_cols,
   pch = 19,
   phylo.par = list(
     tip.labels = F,
     node.labels = F,
     node.cex = 0.5))
 
-group_cols <- c("coral", "limegreen", "turquoise", "purple")[1:nlevels(SharkGroup)]
 
 legend(
   "topright",
   legend = levels(SharkGroup),
-  col = ,
+  col = group_cols,
   pch = 19,
   title = "Tooth Function",
   cex = 0.8,
   bty = "n")
+
 ```
 
 ## Phylogenetic Generalized Least Squares (PGLS)
@@ -830,7 +831,7 @@ legend(
 # Grabbing species from Ftree
 habitat_type <- species_habitat_factor[Ftree$tip.label]
 # Re-assigning tooth type
-habitat_type <- factor(habitat_type, levels = c("Grasping", "Cutting", "Crushing"))
+habitat_type <- factor(habitat_type, levels = c("Reef", "Benthopelagic", "Pelagic", "Demersal"))
 names(habitat_type) <- Ftree$tip.label
 gdf_1$habitat <- habitat_type
 
