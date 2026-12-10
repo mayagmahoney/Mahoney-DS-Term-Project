@@ -319,6 +319,7 @@ table2_diet <- left_join(table2_filtered, table1, by = "Species")
 # PCA colored by Diet
 PCA_diet <- ggplot(table2_diet, aes(x = PC1, y = PC2, color = Diet)) +
   geom_point(size = 3)  +
+  scale_color_manual(values = c("#d55e00", "#cc79a7", "#0072b2", "#f0e442", "#009e73")) +
   theme_bw() +
   labs(title = "PCA, colored by Diet", 
        x = "Principal Component 1", 
@@ -328,6 +329,7 @@ print(PCA_diet)
 # PCA colored by Habitat
 PCA_habitat<- ggplot(table1_habitat, aes(x = PC1, y = PC2, color = Habitat)) +
   geom_point(size = 3)  +
+  scale_color_manual( values = c("#cc79a7", "#0072b2", "#f0e442", "#009e73")) +
   theme_bw() +
   labs(title = "PCA, colored by Habitat", 
        x = "Principal Component 1", 
@@ -341,10 +343,10 @@ ggsave("Diet_Habitat_PCA.png", PCA_plots, width = 6, height = 6, units = "in")
 ## Figure 2: Violin plot of PC1 and PC2 colored by Diet
 
 ```{r}
-pc1_diet <- ggplot(table2_diet, aes( x = Diet, y = PC1, color = Diet, fill = Diet)) + geom_violin() + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
+pc1_diet <- ggplot(table2_diet, aes( x = Diet, y = PC1, fill = Diet)) + geom_violin() + scale_color_manual(values = c("#d55e00", "#cc79a7", "#0072b2", "#f0e442", "#009e73")) + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 print(pc1_diet)
 
-pc2_diet <- ggplot(table2_diet, aes( x = Diet, y = PC2, color = Diet, fill = Diet)) + geom_violin() + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
+pc2_diet <- ggplot(table2_diet, aes( x = Diet, y = PC2, fill = Diet)) + geom_violin() + scale_color_manual(values = c("#d55e00", "#cc79a7", "#0072b2", "#f0e442", "#009e73")) + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 print(pc2_diet)
 
 Diet_violin <- pc1_diet/pc2_diet
@@ -354,11 +356,11 @@ ggsave("Diet_violin.png", Diet_violin, width = 6, height = 6, units = "in")
 ## Figure 3: Violin plot of PC1 and PC2 colored by Habitat
 
 ```{r}
-pc1_habitat <-ggplot(table1_habitat, aes(x = Habitat, y = PC1, color = Habitat, fill = Habitat))+  geom_violin() +  theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
+pc1_habitat <-ggplot(table1_habitat, aes(x = Habitat, y = PC1, fill = Habitat))+  geom_violin() + scale_color_manual(values = c("#cc79a7", "#0072b2", "#f0e442", "#009e73")) + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 
 print(pc1_habitat)
 
-pc2_habitat <-ggplot(table1_habitat, aes(x = Habitat, y = PC2, color = Habitat, fill = Habitat))+ geom_violin() + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
+pc2_habitat <-ggplot(table1_habitat, aes(x = Habitat, y = PC2, fill = Habitat))+ geom_violin() + scale_color_manual(values = c("#cc79a7", "#0072b2", "#f0e442", "#009e73")) + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 print(pc2_habitat)
 
 Habitat_violin <- pc1_habitat/pc2_habitat
@@ -530,6 +532,8 @@ procD_habitat <- procD.lm(
 
 summary(procD_habitat)
 
+pairwise_habitat <- pairwise(procD_habitat, groups = gdf_1$habitat)
+summary(pairwise_habitat)
 
 ## Diet
 
@@ -686,12 +690,12 @@ gdf_2 <- geomorph.data.frame(coords = UpperGPA$coords,
                              habitat = species_habitat_factor,
                              diet = species_diet_factor)
 
-keep <- !is.na(species_diet_factor)
+species_diet_clean <- !is.na(species_diet_factor)
 
 gdf_2_clean <- geomorph.data.frame(
-  coords  = UpperGPA$coords[, , keep, drop = FALSE],
-  habitat = droplevels(species_habitat_factor[keep]),
-  diet    = droplevels(species_diet_factor[keep])
+  coords  = UpperGPA$coords[, , species_diet_clean, drop = FALSE],
+  habitat = droplevels(species_habitat_factor[species_diet_clean]),
+  diet    = droplevels(species_diet_factor[species_diet_clean])
 )
 
 procD_both <- procD.lm(
@@ -764,6 +768,7 @@ averageSharks <- aggregate(
 
 UOJ_SharkMeanShapes <- SharkMeanShapesY$coord
 
+setwd("C:/Users/mayag/OneDrive/Documents/DS4Bio_TermProject")
 # Reading in phylogenetic tree
 Tree <- read.tree("Marion_2024_Evolution_Sharks.tre")
 
@@ -801,7 +806,7 @@ SharkGroup <- as.factor(species_habitat_factor)
 
 PCA_result_Species <- gm.prcomp(A = UOJ_SharkMeanShapes_Tr, phy = Ftree)
 summary(PCA_result_Species)
-group_cols <- c("coral", "limegreen", "turquoise", "purple")[1:nlevels(SharkGroup)]
+group_cols <- c("#cc79a7", "#0072b2", "#f0e442", "#009e73")[1:nlevels(SharkGroup)]
 
 phylomorphospace <- plot(
   PCA_result_Species,
@@ -822,6 +827,7 @@ legend(
   title = "Tooth Function",
   cex = 0.8,
   bty = "n")
+
 
 ```
 
