@@ -322,8 +322,8 @@ PCA_diet <- ggplot(table2_diet, aes(x = PC1, y = PC2, color = Diet)) +
   scale_color_manual(values = c("#d55e00", "#cc79a7", "#0072b2", "#f0e442", "#009e73")) +
   theme_bw() +
   labs(title = "PCA, colored by Diet", 
-       x = "Principal Component 1", 
-       y = "Principal Component 2")
+       x = "Principal Component 1 (29.2%)", 
+       y = "Principal Component 2 (16.9%)")
 print(PCA_diet)
 
 # PCA colored by Habitat
