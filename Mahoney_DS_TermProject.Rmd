@@ -336,7 +336,9 @@ PCA_habitat<- ggplot(table1_habitat, aes(x = PC1, y = PC2, color = Habitat)) +
        y = "Principal Component 2")
 print(PCA_habitat)
 
-PCA_plots <- (PCA_diet / PCA_habitat) 
+setwd("C:/Users/mayag/OneDrive/Documents/DS4Bio_TermProject")
+PCA_plots <- PCA_diet / PCA_habitat +
+  plot_annotation(tag_levels = "A")
 ggsave("Diet_Habitat_PCA.png", PCA_plots, width = 6, height = 6, units = "in")
 ```
 
@@ -349,7 +351,9 @@ print(pc1_diet)
 pc2_diet <- ggplot(table2_diet, aes( x = Diet, y = PC2, fill = Diet)) + geom_violin() + scale_color_manual(values = c("#d55e00", "#cc79a7", "#0072b2", "#f0e442", "#009e73")) + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 print(pc2_diet)
 
-Diet_violin <- pc1_diet/pc2_diet
+setwd("C:/Users/mayag/OneDrive/Documents/DS4Bio_TermProject")
+Diet_violin <- (pc1_diet/pc2_diet) +
+  plot_annotation(tag_levels = "A")
 ggsave("Diet_violin.png", Diet_violin, width = 6, height = 6, units = "in")
 ```
 
@@ -363,7 +367,9 @@ print(pc1_habitat)
 pc2_habitat <-ggplot(table1_habitat, aes(x = Habitat, y = PC2, fill = Habitat))+ geom_violin() + scale_color_manual(values = c("#cc79a7", "#0072b2", "#f0e442", "#009e73")) + theme(axis.text.x = element_text(angle = 45,vjust=1,hjust=1))
 print(pc2_habitat)
 
-Habitat_violin <- pc1_habitat/pc2_habitat
+setwd("C:/Users/mayag/OneDrive/Documents/DS4Bio_TermProject")
+Habitat_violin <- (pc1_habitat/pc2_habitat)+
+  plot_annotation(tag_levels = "A")
 ggsave("Habitat_violin.png", Habitat_violin, width = 6, height = 6, units = "in")
 ```
 
