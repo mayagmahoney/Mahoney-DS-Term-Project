@@ -332,8 +332,8 @@ PCA_habitat<- ggplot(table1_habitat, aes(x = PC1, y = PC2, color = Habitat)) +
   scale_color_manual( values = c("#cc79a7", "#0072b2", "#f0e442", "#009e73")) +
   theme_bw() +
   labs(title = "PCA, colored by Habitat", 
-       x = "Principal Component 1", 
-       y = "Principal Component 2")
+       x = "Principal Component 1 (29.2%)", 
+       y = "Principal Component 2 (16.9%)")
 print(PCA_habitat)
 
 setwd("C:/Users/mayag/OneDrive/Documents/DS4Bio_TermProject")
