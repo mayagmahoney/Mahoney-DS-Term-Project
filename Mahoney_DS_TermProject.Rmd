@@ -830,7 +830,7 @@ legend(
   legend = levels(SharkGroup),
   col = group_cols,
   pch = 19,
-  title = "Tooth Function",
+  title = "Habitat",
   cex = 0.8,
   bty = "n")
 
